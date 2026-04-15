@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeleGhostHunter - Level 12</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Base Styling */
+        body {
+            background-color: #00050a;
+            color: #00d4ff;
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Deep Sea Pressure Vignette */
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.02) 0%, rgba(0, 3, 8, 0.9) 100%);
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Game Container */
+        .game-container {
+            width: 100%;
+            /* max-width: 1000px; */
+            border: 3px solid rgba(0, 212, 255, 0.4);
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(0, 212, 255, 0.2), inset 0 0 30px rgba(0, 212, 255, 0.1);
+            background-color: #000810;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+            z-index: 100;
+        }
+
+        /* Header/Score */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: linear-gradient(90deg, rgba(0, 21, 37, 0.8), rgba(0, 8, 16, 0.9));
+            border-radius: 10px;
+            border-bottom: 2px solid #00d4ff;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+
+        .title {
+            font-size: 1.3rem;
+            color: #00d4ff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .score-display {
+            font-size: 1.8rem;
+            color: #ffffff;
+            padding: 5px 20px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid #00d4ff;
+            border-radius: 5px;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+            font-weight: 700;
+        }
+
+        /* Canvas - Game Area */
+        #gameCanvas {
+            width: 100%;
+            height: 550px;
+            background-color: #00050a; 
+            border-radius: 10px;
+            cursor: none;
+            margin: 0;
+            box-shadow: inset 0 0 150px rgba(0, 100, 255, 0.1);
+            touch-action: none;
+            border: 1px solid rgba(0, 212, 255, 0.15);
+        }
+
+        /* Message Overlay */
+        .message-box {
+            position: absolute;
+            top: 35%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 15px 30px;
+            background: rgba(0, 8, 16, 0.9);
+            border: 1px solid #00d4ff;
+            border-radius: 8px;
+            z-index: 150;
+            display: none;
+            text-align: center;
+            pointer-events: none;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+            transition: opacity 0.2s;
+        }
+
+        /* Modals (Start & Completion) */
+        .modal {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 5, 10, 0.85);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #001525, #00050a);
+            padding: 40px 50px;
+            border: 2px solid #00d4ff;
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(0, 212, 255, 0.3), inset 0 0 20px rgba(0, 212, 255, 0.1);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal h2 {
+            color: #00d4ff;
+            margin-top: 0;
+            font-size: 2.2rem;
+            text-shadow: 0 0 20px #00d4ff;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .modal p {
+            font-size: 1.1rem;
+            color: #b3e6ff;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        /* Stats Table */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+            text-align: left;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .stat-label { color: #80dfff; font-size: 0.9rem; text-transform: uppercase; }
+        .stat-value { color: #ffffff; font-size: 1.3rem; font-weight: 700; text-align: right; text-shadow: 0 0 10px #00d4ff;}
+
+        .action-btn {
+            padding: 15px 40px;
+            font-family: 'Orbitron', sans-serif;
+            background: #00d4ff;
+            color: #000000;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+            width: 100%;
+            max-width: 250px;
+            margin-bottom: 10px;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            background: #ffffff;
+            box-shadow: 0 0 40px rgba(0, 212, 255, 0.8);
+        }
+        
+        /* Feedback Text Styles */
+        .hit-feedback { color: #00d4ff; font-size: 2.2rem; text-shadow: 0 0 20px #00d4ff; font-weight: 900; }
+        .miss-feedback { color: #004466; font-size: 2rem; text-shadow: 0 0 10px #000; font-weight: 700; }
+        .anomaly-feedback { color: #bd00ff; font-size: 2.2rem; animation: pulse-sea 1.5s infinite alternate; text-shadow: 0 0 25px #bd00ff; font-weight: 900; }
+
+        @keyframes pulse-sea {
+            0% { filter: brightness(1) drop-shadow(0 0 10px #bd00ff); transform: scale(1); }
+            100% { filter: brightness(1.3) drop-shadow(0 0 30px #bd00ff); transform: scale(1.05); }
+        }
+
+        @media (max-width: 600px) {
+            #gameCanvas { height: 400px; }
+            .title { font-size: 1rem; }
+            .header { padding: 10px 15px; }
+            .score-display { font-size: 1.3rem; }
+            .modal-content { padding: 25px 20px; }
+            .modal h2 { font-size: 1.6rem; }
+        }
+    </style>
+    <script>
+        document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        }, false);
+        
+        document.addEventListener('keydown', (event) => {
+    // Check for F12
+    if (event.key === "F12") {
+        event.preventDefault();
+    }
+
+    // Check for Ctrl+Shift+I (Inspect), Ctrl+Shift+J (Console), or Ctrl+U (Source)
+    if (event.ctrlKey && (event.shiftKey && (event.key === 'I' || event.key === 'J') || event.key === 'U')) {
+        event.preventDefault();
+    }
+});
+    </script>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header">
+        <div class="title">LEVEL 12 // ABYSSAL TRENCH</div>
+        <div id="score" class="score-display">0 COINS</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="messageBox" class="message-box">
+        <span id="messageContent"></span>
+    </div>
+
+    <!-- Start Modal -->
+    <div id="startModal" class="modal">
+        <div class="modal-content">
+            <h2>Abyssal Entities</h2>
+            <p>Welcome to Level 12. You have descended into the Abyssal Trench. Beware the Void Jellies. Use your deep-sea sonar to track the bioluminescent wraiths hidden in the dark currents.</p>
+            <button class="action-btn" onclick="startGame()">Dive Deep</button>
+        </div>
+    </div>
+
+    <!-- Completion Modal -->
+    <div id="completionModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h2>ABYSS CONQUERED</h2>
+            <p>The crushing pressure has subsided. You are the apex predator of the deep.</p>
+            
+            <div class="stats-grid">
+                <div class="stat-label">Sonar Hits:</div>
+                <div class="stat-value" id="statHunts">0</div>
+                
+                <div class="stat-label">Void Jellies Dispelled:</div>
+                <div class="stat-value" id="statAnomalies">0</div>
+                
+                <div class="stat-label">Cavitations (Misses):</div>
+                <div class="stat-value" id="statMisses">0</div>
+
+                <div class="stat-label">Hunter Accuracy:</div>
+                <div class="stat-value" id="statAccuracy" style="color: #00d4ff;">0%</div>
+            </div>
+
+            <button class="action-btn" onclick="window.location.reload()">Return to Surface</button>
+            <button class="action-btn" onclick="window.location.href='index.html'" style="background: #444; color: #fff;">Home</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Audio System ---
+    let audioCtx;
+    
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playSound(type) {
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'hit') {
+            // Sonar Ping
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.exponentialRampToValueAtTime(440, now + 0.15);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        } else if (type === 'miss') {
+            // Muffled Water Impact (Thud)
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(80, now);
+            osc.frequency.exponentialRampToValueAtTime(30, now + 0.25);
+            gain.gain.setValueAtTime(0.5, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === 'anomaly') {
+            // High-pitched ethereal dissipation
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1200, now);
+            osc.frequency.exponentialRampToValueAtTime(10, now + 0.8);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.8);
+            osc.start(now);
+            osc.stop(now + 0.8);
+        } else if (type === 'teleport') {
+            // Deep water swoosh
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start();
+            osc.stop(now + 0.1);
+        } else if (type === 'win') {
+            // Deep rising resonance
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(100, now);
+            osc.frequency.exponentialRampToValueAtTime(400, now + 2);
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.3, now + 0.5);
+            gain.gain.linearRampToValueAtTime(0, now + 2);
+            osc.start(now);
+            osc.stop(now + 2);
+        }
+    }
+
+    function playVoiceLocal(text, pitch = 0.4) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.pitch = pitch; 
+            utterance.rate = 0.85;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    // --- Game Engine Variables ---
+    const CANVAS_ID = 'gameCanvas';
+    const GHOST_RADIUS = 20; 
+    const ANOMALY_RADIUS = 35;
+    const FEEDBACK_DURATION = 500;
+    const GHOST_TELEPORT_INTERVAL = 560; 
+    const TARGET_SCORE = 125; 
+
+    let canvas, ctx;
+    let score = 0;
+    let stats = { ghostsHunted: 0, anomaliesCleared: 0, shotsMissed: 0 };
+    let gameState = 'start'; // 'start', 'playing', 'gameover'
+    
+    let ghostX = 0, ghostY = 0;
+    let mouseX = 0, mouseY = 0;
+    let anomalies = [];
+    let bubbles = [];
+    let corals = [];
+    let lastGhostTeleport = 0;
+    
+    const horizonY = 140;
+
+    const hunterImg = new Image();
+    hunterImg.src = 'image_9fc0ff.jpg'; 
+
+    const scoreElement = document.getElementById('score');
+    const messageBox = document.getElementById('messageBox');
+    const messageContent = document.getElementById('messageContent');
+    const startModal = document.getElementById('startModal');
+    const completionModal = document.getElementById('completionModal');
+
+    // --- Core Functions ---
+    function showFeedback(text, className) {
+        if (gameState !== 'playing') return;
+        messageContent.textContent = text;
+        messageContent.className = className;
+        messageBox.style.display = 'block';
+        messageBox.style.opacity = '1';
+        
+        clearTimeout(window.feedbackTimeout);
+        window.feedbackTimeout = setTimeout(() => { 
+            messageBox.style.opacity = '0';
+            setTimeout(() => { if(messageBox.style.opacity === '0') messageBox.style.display = 'none'; }, 200);
+        }, FEEDBACK_DURATION);
+    }
+
+    function updateScoreDisplay() {
+        scoreElement.textContent = `${score} COINS`;
+        if (score >= TARGET_SCORE && gameState === 'playing') {
+            finishLevel();
+        }
+    }
+
+    function startGame() {
+        initAudio();
+        playVoiceLocal("Entering the Abyss. Pressure stabilizing.", 0.6);
+        startModal.style.display = 'none';
+        
+        score = 0;
+        stats = { ghostsHunted: 0, anomaliesCleared: 0, shotsMissed: 0 };
+        updateScoreDisplay();
+        
+        gameState = 'playing';
+        initEnvironment();
+        teleportGhost();
+    }
+
+    function finishLevel() {
+        gameState = 'gameover';
+
+        // Save score to localStorage
+        const levelScore = score;
+        const totalScore = parseInt(localStorage.getItem('totalScore') || '0');
+        localStorage.setItem('totalScore', totalScore + levelScore);
+
+        // Calculate Accuracy
+        const totalShots = stats.ghostsHunted + stats.anomaliesCleared + stats.shotsMissed;
+        const accuracy = totalShots > 0 ? Math.round(((stats.ghostsHunted + stats.anomaliesCleared) / totalShots) * 100) : 0;
+        
+        document.getElementById('statHunts').textContent = stats.ghostsHunted;
+        document.getElementById('statAnomalies').textContent = stats.anomaliesCleared;
+        document.getElementById('statMisses').textContent = stats.shotsMissed;
+        document.getElementById('statAccuracy').textContent = accuracy + '%';
+        
+        completionModal.style.display = 'flex';
+        playSound('win');
+        playVoiceLocal("Ocean silence reclaimed. You are the apex predator.", 0.4);
+    }
+
+    function teleportGhost() {
+        if (gameState !== 'playing') return;
+        ghostX = Math.random() * (canvas.width - 60) + 30;
+        ghostY = horizonY + Math.random() * (canvas.height - horizonY - 140);
+        lastGhostTeleport = Date.now();
+        playSound('teleport');
+
+        if (Math.random() > 0.8) {
+            spawnAnomaly();
+        }
+    }
+
+    function spawnAnomaly() {
+        const padding = 40;
+        anomalies.push({
+            x: Math.random() * (canvas.width - 80) + 40,
+            y: horizonY + Math.random() * (canvas.height - horizonY - 100),
+            life: 1.0,
+            rings: 3 + Math.floor(Math.random() * 2),
+            rotation: Math.random() * Math.PI * 2
+        });
+    }
+
+    function initEnvironment() {
+        bubbles = [];
+        for (let i = 0; i < 75; i++) {
+            bubbles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: 1 + Math.random() * 4,
+                speed: 0.5 + Math.random() * 2,
+                wobble: Math.random() * Math.PI * 2,
+                wobbleSpeed: 0.02 + Math.random() * 0.04
+            });
+        }
+        corals = [];
+        for (let i = 0; i < 12; i++) {
+            corals.push({
+                x: Math.random() * canvas.width,
+                y: canvas.height,
+                width: 30 + Math.random() * 50,
+                height: 70 + Math.random() * 150,
+                sway: Math.random() * Math.PI * 2,
+                color: Math.random() > 0.6 ? '#00d4ff' : '#bd00ff'
+            });
+        }
+    }
+
+    function drawAbyss() {
+        const bgGrad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 50, canvas.width/2, canvas.height/2, canvas.width);
+        bgGrad.addColorStop(0, '#001525');
+        bgGrad.addColorStop(1, '#000408');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Bioluminescent Corals/Kelp
+        corals.forEach(c => {
+            if (gameState === 'playing') c.sway += 0.015;
+            const swayX = Math.sin(c.sway) * 15;
+
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = c.color;
+            ctx.fillStyle = c.color;
+            ctx.globalAlpha = 0.25;
+            
+            ctx.beginPath();
+            ctx.moveTo(c.x, c.y);
+            ctx.quadraticCurveTo(c.x - c.width/2 + swayX/2, c.y - c.height/2, c.x + swayX, c.y - c.height);
+            ctx.quadraticCurveTo(c.x + c.width/2 + swayX/2, c.y - c.height/2, c.x, c.y);
+            ctx.fill();
+            
+            // Core vein
+            ctx.strokeStyle = '#ffffff';
+            ctx.globalAlpha = 0.4;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(c.x, c.y);
+            ctx.quadraticCurveTo(c.x + swayX/2, c.y - c.height/2, c.x + swayX, c.y - c.height);
+            ctx.stroke();
+        });
+        
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+
+        // Draw Bubbles
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.lineWidth = 1.5;
+        bubbles.forEach(b => {
+            if (gameState === 'playing') b.wobble += b.wobbleSpeed;
+            const wobbleX = Math.sin(b.wobble) * 3;
+            
+            ctx.beginPath();
+            ctx.arc(b.x + wobbleX, b.y, b.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Bubble highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(b.x + wobbleX - b.radius*0.3, b.y - b.radius*0.3, b.radius*0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (gameState === 'playing') {
+                b.y -= b.speed;
+                if (b.y < -20) {
+                    b.y = canvas.height + 20;
+                    b.x = Math.random() * canvas.width;
+                }
+            }
+        });
+    }
+
+    function drawAnomalies() {
+        for (let i = anomalies.length - 1; i >= 0; i--) {
+            const a = anomalies[i];
+            ctx.save();
+            ctx.translate(a.x, a.y);
+            if (gameState === 'playing') a.rotation += 0.01;
+            ctx.rotate(a.rotation);
+            
+            ctx.strokeStyle = `rgba(189, 0, 255, ${a.life})`;
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#bd00ff';
+            
+            // Void Jelly Rings
+            for(let r=0; r<a.rings; r++) {
+                const pulse = Math.sin(Date.now()/250 + r) * 6;
+                const radius = (ANOMALY_RADIUS * (r+1)/a.rings) + pulse;
+                
+                ctx.beginPath();
+                // Wobbling ring
+                for(let angle=0; angle<=Math.PI*2; angle+=0.2) {
+                    const wave = Math.sin(angle * 4 + Date.now()/300) * 3;
+                    const rx = Math.cos(angle) * (radius + wave);
+                    const ry = Math.sin(angle) * (radius + wave);
+                    if(angle===0) ctx.moveTo(rx, ry);
+                    else ctx.lineTo(rx, ry);
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+
+            // Core
+            ctx.fillStyle = `rgba(255, 255, 255, ${a.life})`;
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.restore();
+            
+            if (gameState === 'playing') {
+                a.life -= 0.008; // slightly slower fade for deep sea
+                if (a.life <= 0) anomalies.splice(i, 1);
+            }
+        }
+    }
+
+    function drawHunterReticleAndLines() {
+        // Fullscreen Crosshairs
+        ctx.strokeStyle = 'rgba(0, 212, 255, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(mouseX, 0);
+        ctx.lineTo(mouseX, canvas.height);
+        ctx.moveTo(0, mouseY);
+        ctx.lineTo(canvas.width, mouseY);
+        ctx.stroke();
+
+        // Advanced Deep-Sea Sonar Reticle
+        ctx.strokeStyle = '#00d4ff'; 
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#00d4ff';
+        ctx.lineWidth = 2;
+        
+        // Outer pulsing ring
+        const pulse = Math.sin(Date.now() / 150) * 3;
+        ctx.beginPath();
+        ctx.arc(mouseX, mouseY, 25 + pulse, 0, Math.PI*2);
+        ctx.stroke();
+        
+        // Inner brackets
+        const gap = 15;
+        const len = 10;
+        ctx.beginPath();
+        // Top
+        ctx.moveTo(mouseX - len, mouseY - gap); ctx.lineTo(mouseX + len, mouseY - gap);
+        // Bottom
+        ctx.moveTo(mouseX - len, mouseY + gap); ctx.lineTo(mouseX + len, mouseY + gap);
+        // Left
+        ctx.moveTo(mouseX - gap, mouseY - len); ctx.lineTo(mouseX - gap, mouseY + len);
+        // Right
+        ctx.moveTo(mouseX + gap, mouseY - len); ctx.lineTo(mouseX + gap, mouseY + len);
+        ctx.stroke();
+        
+        // Center dot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(mouseX, mouseY, 3, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+
+    function draw() {
+        if (!ctx) return;
+
+        if (gameState === 'playing' && Date.now() - lastGhostTeleport > GHOST_TELEPORT_INTERVAL) {
+            teleportGhost();
+        }
+
+        drawAbyss();
+        drawAnomalies();
+
+        // Ghost Level 12: Bioluminescent Wraith
+        if (gameState === 'playing') {
+            ctx.save();
+            ctx.translate(ghostX, ghostY);
+            
+            const time = Date.now() / 200;
+            ctx.fillStyle = 'rgba(0, 212, 255, 0.2)';
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 1.5;
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#00d4ff';
+            
+            // Dynamic Jellyfish/Squid-like shape
+            ctx.beginPath();
+            for(let i=0; i<10; i++) {
+                const ang = (i / 10) * Math.PI * 2 + (time/2);
+                const r = GHOST_RADIUS + Math.sin(time + i) * 10;
+                if(i===0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+                else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // Core light
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowBlur = 25;
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Draw Player/Hunter Avatar (Submersible style)
+        const hunterWidth = 140;
+        const hunterHeight = 140;
+        const hunterX = canvas.width / 2;
+        const hunterY = canvas.height - 70;
+        const hoverFloat = gameState === 'gameover' ? 0 : Math.sin(Date.now() / 500) * 12;
+
+        ctx.save();
+        ctx.translate(hunterX, hunterY + hoverFloat);
+        
+        // Aiming angle
+        const angle = Math.atan2(mouseY - (hunterY + hoverFloat), mouseX - hunterX);
+        ctx.rotate(angle + Math.PI/2); 
+        
+        try {
+            ctx.drawImage(hunterImg, -hunterWidth/2, -hunterHeight/2, hunterWidth, hunterHeight);
+            
+            // Deep sea blue glow on top of image
+            ctx.globalCompositeOperation = "screen";
+            ctx.fillStyle = "rgba(0, 212, 255, 0.25)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 55, 0, Math.PI*2);
+            ctx.fill();
+        } catch(e) {
+            // High-quality Submersible Fallback
+            ctx.fillStyle = "#001525";
+            ctx.strokeStyle = "#00d4ff";
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#00d4ff";
+            
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 20, 35, 0, 0, Math.PI*2); // Main hull
+            ctx.fill();
+            ctx.stroke();
+
+            // Cockpit window
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(0, -15, 8, 0, Math.PI*2);
+            ctx.fill();
+
+            // Side fins
+            ctx.fillStyle = "#00d4ff";
+            ctx.fillRect(-28, 10, 10, 20);
+            ctx.fillRect(18, 10, 10, 20);
+        }
+        ctx.restore();
+
+        // Draw HUD/Reticle
+        if (gameState !== 'start') {
+            drawHunterReticleAndLines();
+        }
+
+        requestAnimationFrame(draw);
+    }
+
+    function handleShoot(e) {
+        if (gameState !== 'playing') return;
+        
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+        const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+
+        let hitSomething = false;
+
+        // 1. Check Anomalies First
+        for (let i = anomalies.length - 1; i >= 0; i--) {
+            const a = anomalies[i];
+            const dist = Math.sqrt((x - a.x)**2 + (y - a.y)**2);
+            if (dist < ANOMALY_RADIUS + 15) { 
+                score += 5;
+                stats.anomaliesCleared++;
+                anomalies.splice(i, 1);
+                
+                showFeedback('VOID JELLY DISPELLED', 'anomaly-feedback');
+                playVoiceLocal("Pressure localized.", 0.6);
+                playSound('anomaly');
+                hitSomething = true;
+                break; 
+            }
+        }
+
+        // 2. Check Ghost if no anomaly hit
+        if (!hitSomething) {
+            const dx = x - ghostX;
+            const dy = y - ghostY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < GHOST_RADIUS + 25) { 
+                score += 1;
+                stats.ghostsHunted++;
+                
+                showFeedback('TARGET TRACKED', 'hit-feedback');
+                playVoiceLocal("Sonar hit.", 0.7);
+                playSound('hit');
+                hitSomething = true;
+                
+                teleportGhost(); 
+            }
+        }
+
+        // 3. Handle Complete Miss
+        if (!hitSomething) {
+            stats.shotsMissed++;
+            showFeedback('CAVITATION', 'miss-feedback');
+            playVoiceLocal("Depth miss.", 0.5); 
+            playSound('miss');
+        }
+
+        updateScoreDisplay();
+        drawMuzzleFlash(x, y);
+    }
+
+    function drawMuzzleFlash(x, y) {
+        // Bright sonar explosion
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.beginPath();
+        ctx.arc(x, y, 20, 0, Math.PI*2);
+        ctx.fill();
+        
+        const g = ctx.createRadialGradient(x, y, 10, x, y, 140);
+        g.addColorStop(0, "rgba(0, 212, 255, 0.8)");
+        g.addColorStop(1, "rgba(0, 10, 30, 0)");
+        
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, 140, 0, Math.PI*2);
+        ctx.fill();
+        
+        // Sonar ring expansion illusion
+        ctx.strokeStyle = "rgba(0, 212, 255, 0.5)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(x, y, 60, 0, Math.PI*2);
+        ctx.stroke();
+    }
+
+    function updateMousePos(e) {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        mouseX = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+        mouseY = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+    }
+
+    function resizeCanvas() {
+        if (!canvas) return;
+        const container = canvas.parentElement;
+        canvas.width = container.clientWidth - 30; // Account for padding
+        canvas.height = 550; 
+        initEnvironment();
+    }
+
+    function initSystem() {
+        canvas = document.getElementById(CANVAS_ID);
+        ctx = canvas.getContext('2d');
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        canvas.addEventListener('mousemove', updateMousePos);
+        canvas.addEventListener('mousedown', handleShoot);
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); updateMousePos(e); }, {passive: false});
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); updateMousePos(e); handleShoot(e); }, {passive: false});
+
+        // Start drawing immediately (background/idle mode)
+        draw();
+    }
+
+    window.onload = initSystem;
+</script>
+</body>
+</html>
